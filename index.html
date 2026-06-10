@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFC — เข้าสู่ระบบ / สมัครสมาชิก</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --hfc-red:    #C41E2A;
+      --hfc-red-dk: #9e1622;
+      --hfc-orange: #F5921E;
+      --hfc-grad:   linear-gradient(135deg, #C41E2A 0%, #F5921E 100%);
+      --hfc-light:  #fff5f5;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f4f4f4;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(196,30,42,0.08) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(245,146,30,0.08) 0%, transparent 50%);
+      font-family: 'Segoe UI', 'Sarabun', system-ui, sans-serif;
+      padding: 24px 16px;
+    }
+
+    /* brand header above card */
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .brand-header img {
+      height: 72px;
+      width: auto;
+      margin-bottom: 10px;
+    }
+    .brand-name {
+      font-size: 13px;
+      color: #888;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(196,30,42,0.12), 0 4px 20px rgba(0,0,0,0.06);
+      width: 420px;
+      max-width: 100%;
+      padding: 36px 32px 32px;
+    }
+
+    /* tab switcher */
+    .tabs {
+      display: flex;
+      background: #f5f5f5;
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #999;
+      transition: all .25s;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--hfc-red);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    h2 {
+      font-size: 20px;
+      color: #1a1a1a;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 24px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 5px;
+      letter-spacing: .3px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #333;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      background: #fafafa;
+    }
+    input:focus {
+      border-color: var(--hfc-red);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(196,30,42,0.10);
+    }
+
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .forgot {
+      display: block;
+      text-align: right;
+      font-size: 12px;
+      color: var(--hfc-red);
+      text-decoration: none;
+      margin-top: -8px;
+      margin-bottom: 18px;
+    }
+    .forgot:hover { text-decoration: underline; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      background: var(--hfc-grad);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .5px;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 16px rgba(196,30,42,0.30);
+    }
+    .btn-primary:hover {
+      opacity: .92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(196,30,42,0.40);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0;
+      color: #ccc;
+      font-size: 12px;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #ebebeb;
+    }
+
+    .terms {
+      font-size: 11.5px;
+      color: #bbb;
+      text-align: center;
+      margin-top: 14px;
+      line-height: 1.7;
+    }
+    .terms a { color: var(--hfc-red); text-decoration: none; }
+    .terms a:hover { text-decoration: underline; }
+
+    /* password strength */
+    .strength-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: #eee;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .strength-fill {
+      height: 100%;
+      border-radius: 2px;
+      width: 0;
+      transition: width .35s, background .35s;
+    }
+    .strength-label {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    /* alert */
+    .alert {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      border-left: 3px solid transparent;
+    }
+    .alert.success {
+      background: #fff3e0;
+      color: #e65100;
+      border-left-color: var(--hfc-orange);
+      display: block;
+    }
+    .alert.error {
+      background: #ffebee;
+      color: var(--hfc-red-dk);
+      border-left-color: var(--hfc-red);
+      display: block;
+    }
+
+    /* footer */
+    .page-footer {
+      margin-top: 18px;
+      font-size: 11px;
+      color: #bbb;
+      text-align: center;
+    }
+    .page-footer a { color: #aaa; text-decoration: none; }
+    .page-footer a:hover { color: var(--hfc-red); }
+  </style>
+</head>
+<body>
+
+<!-- Brand header -->
+<div class="brand-header">
+  <img src="https://image.makewebcdn.com/makeweb/m_1920x0/lo0GxWMex/HeadLOGO/logo.png"
+       alt="HFC Logo" />
+  <span class="brand-name">Member Portal</span>
+</div>
+
+<div class="card">
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('login')">เข้าสู่ระบบ</button>
+    <button class="tab-btn"        onclick="switchTab('register')">สมัครสมาชิก</button>
+  </div>
+
+  <!-- LOGIN PANEL -->
+  <div class="panel active" id="panel-login">
+    <h2>ยินดีต้อนรับกลับ</h2>
+    <p class="subtitle">กรุณาเข้าสู่ระบบเพื่อดำเนินการต่อ</p>
+
+    <div id="login-alert" class="alert"></div>
+
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label for="login-email">อีเมล</label>
+        <input type="email" id="login-email" placeholder="example@hfc.co.th" required />
+      </div>
+      <div class="form-group">
+        <label for="login-password">รหัสผ่าน</label>
+        <input type="password" id="login-password" placeholder="••••••••" required />
+      </div>
+      <a href="#" class="forgot" onclick="handleForgotPassword(); return false;">ลืมรหัสผ่าน?</a>
+      <button type="submit" class="btn-primary">เข้าสู่ระบบ</button>
+    </form>
+
+  </div>
+
+  <!-- REGISTER PANEL -->
+  <div class="panel" id="panel-register">
+    <h2>สร้างบัญชีใหม่</h2>
+    <p class="subtitle">กรอกข้อมูลเพื่อเริ่มต้นใช้งาน</p>
+
+    <div id="register-alert" class="alert"></div>
+
+    <form id="register-form" onsubmit="handleRegister(event)">
+      <div class="row2">
+        <div class="form-group">
+          <label for="reg-fname">ชื่อ</label>
+          <input type="text" id="reg-fname" placeholder="ชื่อ" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-lname">นามสกุล</label>
+          <input type="text" id="reg-lname" placeholder="นามสกุล" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="reg-email">อีเมล</label>
+        <input type="email" id="reg-email" placeholder="example@hfc.co.th" required />
+      </div>
+      <div class="row2">
+        <div class="form-group">
+          <label for="reg-usertype">ประเภทผู้ใช้</label>
+          <select id="reg-usertype" style="width:100%;padding:11px 13px;border:1.5px solid #e5e5e5;border-radius:10px;font-size:14px;color:#333;outline:none;background:#fafafa;transition:border-color .2s;">
+            <option value="Salesperson">Salesperson</option>
+            <option value="Manager">Manager</option>
+            <option value="Super-user">Super-user</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="reg-areaid">รหัสพนักงาน (Area ID)</label>
+          <input type="text" id="reg-areaid" placeholder="เช่น 047187" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="reg-password">รหัสผ่าน</label>
+        <input type="password" id="reg-password" placeholder="อย่างน้อย 8 ตัวอักษร"
+               oninput="checkStrength(this.value)" required />
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-label" id="strength-label"></div>
+      </div>
+      <div class="form-group">
+        <label for="reg-confirm">ยืนยันรหัสผ่าน</label>
+        <input type="password" id="reg-confirm" placeholder="••••••••" required />
+      </div>
+      <button type="submit" class="btn-primary">สมัครสมาชิก</button>
+    </form>
+
+    <p class="terms">
+      การสมัครสมาชิกถือว่าคุณยอมรับ
+      <a href="https://www.hfc.co.th/" target="_blank">เงื่อนไขการให้บริการ</a> และ
+      <a href="https://www.hfc.co.th/" target="_blank">นโยบายความเป็นส่วนตัว</a>
+    </p>
+  </div>
+
+</div>
+
+<footer class="page-footer">
+  &copy; 2026 <a href="https://www.hfc.co.th/" target="_blank">Health Foods Corporation Limited</a>
+  &nbsp;|&nbsp; (662) 508-8888 &nbsp;|&nbsp; sales@hfc.co.th
+</footer>
+
+<script>
+  const API = '';  // same origin — served by Express
+
+  // ── tab switcher ─────────────────────────────────────────────
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) =>
+      b.classList.toggle('active', (i === 0) === (tab === 'login'))
+    );
+    document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+    document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+    document.getElementById('login-alert').className = 'alert';
+    document.getElementById('register-alert').className = 'alert';
+  }
+
+  function showAlert(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className = 'alert ' + type;
+    el.textContent = msg;
+  }
+
+  function setLoading(btn, loading) {
+    btn.disabled = loading;
+    btn.textContent = loading ? 'กำลังดำเนินการ...' : btn.dataset.label;
+  }
+
+  // ── LOGIN ────────────────────────────────────────────────────
+  async function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const pass  = document.getElementById('login-password').value;
+    const btn   = e.target.querySelector('button[type="submit"]');
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+
+    if (!email || !pass)
+      return showAlert('login-alert', 'error', 'กรุณากรอกข้อมูลให้ครบถ้วน');
+
+    setLoading(btn, true);
+    try {
+      const res  = await fetch(`${API}/api/auth/login`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email, password: pass }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) return showAlert('login-alert', 'error', data.message);
+
+      localStorage.setItem('hfc_token', data.token);
+      localStorage.setItem('hfc_user',  JSON.stringify(data.user));
+
+      showAlert('login-alert', 'success',
+        `ยินดีต้อนรับ ${data.user.firstName} ${data.user.lastName} — กำลังนำทาง...`);
+
+      const redirect = data.isAdmin ? '/admin.html' : '/dashboard.html';
+      setTimeout(() => { window.location.href = redirect; }, 1200);
+    } catch {
+      showAlert('login-alert', 'error', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  // ── REGISTER ─────────────────────────────────────────────────
+  async function handleRegister(e) {
+    e.preventDefault();
+    const firstName = document.getElementById('reg-fname').value.trim();
+    const lastName  = document.getElementById('reg-lname').value.trim();
+    const email     = document.getElementById('reg-email').value.trim();
+    const userType  = document.getElementById('reg-usertype').value;
+    const areaID    = document.getElementById('reg-areaid').value.trim() || null;
+    const pass      = document.getElementById('reg-password').value;
+    const confirm   = document.getElementById('reg-confirm').value;
+    const btn       = e.target.querySelector('button[type="submit"]');
+    if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+
+    if (pass.length < 8)
+      return showAlert('register-alert', 'error', 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+    if (pass !== confirm)
+      return showAlert('register-alert', 'error', 'รหัสผ่านไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง');
+
+    setLoading(btn, true);
+    try {
+      const res  = await fetch(`${API}/api/auth/register`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ firstName, lastName, email, password: pass, userType, areaID }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) return showAlert('register-alert', 'error', data.message);
+
+      showAlert('register-alert', 'success', 'สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ');
+      e.target.reset();
+      setTimeout(() => switchTab('login'), 1500);
+    } catch {
+      showAlert('register-alert', 'error', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      setLoading(btn, false);
+    }
+  }
+
+  // ── FORGOT PASSWORD ──────────────────────────────────────────
+  async function handleForgotPassword() {
+    const email = prompt('กรอก Email ที่ใช้สมัครสมาชิก\nระบบจะรีเซ็ตรหัสผ่านเป็น 4444');
+    if (!email || !email.trim()) return;
+
+    try {
+      const res  = await fetch(`${API}/api/auth/forgot-password`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert('login-alert', 'error', data.message || 'เกิดข้อผิดพลาด');
+      } else {
+        showAlert('login-alert', 'success', 'รีเซ็ตรหัสผ่านสำเร็จ — กรุณาเข้าสู่ระบบด้วยรหัสผ่าน 4444');
+        document.getElementById('login-email').value    = email.trim();
+        document.getElementById('login-password').value = '';
+      }
+    } catch {
+      showAlert('login-alert', 'error', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    }
+  }
+
+  // ── password strength ─────────────────────────────────────────
+  function checkStrength(val) {
+    const fill  = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-label');
+    let score = 0;
+    if (val.length >= 8)           score++;
+    if (/[A-Z]/.test(val))         score++;
+    if (/[0-9]/.test(val))         score++;
+    if (/[^A-Za-z0-9]/.test(val))  score++;
+
+    const levels = [
+      { w: '0%',   color: '#eee',    text: '' },
+      { w: '25%',  color: '#C41E2A', text: 'อ่อนมาก' },
+      { w: '50%',  color: '#ff9800', text: 'พอใช้' },
+      { w: '75%',  color: '#F5921E', text: 'ดี' },
+      { w: '100%', color: '#4caf50', text: 'แข็งแกร่ง' },
+    ];
+    const lvl = val.length === 0 ? 0 : Math.max(1, score);
+    fill.style.width      = levels[lvl].w;
+    fill.style.background = levels[lvl].color;
+    label.textContent     = levels[lvl].text;
+    label.style.color     = levels[lvl].color;
+  }
+</script>
+</body>
+</html>

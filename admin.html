@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFC — Admin: จัดการผู้ใช้</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --hfc-red:    #C41E2A;
+      --hfc-red-dk: #9e1622;
+      --hfc-orange: #F5921E;
+      --hfc-grad:   linear-gradient(135deg, #C41E2A 0%, #F5921E 100%);
+    }
+
+    body {
+      min-height: 100vh;
+      background: #f2f2f2;
+      font-family: 'Segoe UI', 'Sarabun', system-ui, sans-serif;
+      color: #333;
+    }
+
+    /* ── navbar ── */
+    .navbar {
+      background: var(--hfc-grad);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      box-shadow: 0 2px 12px rgba(196,30,42,0.25);
+    }
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .navbar-brand img { height: 36px; filter: brightness(0) invert(1); }
+    .navbar-title {
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+    .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .navbar-user {
+      color: rgba(255,255,255,0.9);
+      font-size: 13px;
+    }
+    .btn-logout {
+      padding: 6px 14px;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.4);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.3); }
+
+    /* ── content ── */
+    .content { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .page-header h1 { font-size: 20px; color: #1a1a1a; }
+    .page-header span { font-size: 13px; color: #999; }
+
+    /* ── toast ── */
+    #toast {
+      position: fixed;
+      top: 70px;
+      right: 24px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity .3s, transform .3s;
+      z-index: 999;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: #2e7d32; }
+    #toast.error   { background: var(--hfc-red); }
+
+    /* ── card / table ── */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+      overflow: hidden;
+    }
+
+    .search-bar {
+      padding: 16px 20px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      gap: 10px;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 9px 13px;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-bar input:focus { border-color: var(--hfc-red); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    thead tr {
+      background: #fafafa;
+      border-bottom: 2px solid #f0f0f0;
+    }
+    th {
+      padding: 13px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: #888;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f5f5f5;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fdfafa; }
+
+    .user-info { display: flex; flex-direction: column; gap: 2px; }
+    .user-name  { font-weight: 600; color: #1a1a1a; }
+    .user-email { font-size: 12px; color: #999; }
+
+    /* badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+    .badge-active   { background: #e8f5e9; color: #2e7d32; }
+    .badge-inactive { background: #ffebee; color: #c62828; }
+
+    /* action buttons */
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      white-space: nowrap;
+    }
+    .btn:hover   { opacity: .85; transform: translateY(-1px); }
+    .btn:active  { transform: translateY(0); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+    .btn-activate   { background: #e8f5e9; color: #2e7d32; }
+    .btn-deactivate { background: #ffebee; color: #c62828; }
+    .btn-reset      { background: #fff3e0; color: #e65100; }
+
+    /* empty / loading */
+    .state-row td {
+      text-align: center;
+      padding: 48px;
+      color: #bbb;
+      font-size: 15px;
+    }
+
+    /* modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px 28px 24px;
+      width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    .modal-icon { font-size: 36px; margin-bottom: 12px; }
+    .modal h3   { font-size: 17px; margin-bottom: 8px; }
+    .modal p    { font-size: 13px; color: #888; margin-bottom: 24px; line-height: 1.6; }
+    .modal-actions { display: flex; gap: 10px; justify-content: center; }
+    .btn-cancel  { padding: 10px 22px; border: 1.5px solid #e0e0e0; border-radius: 9px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; color: #666; }
+    .btn-confirm { padding: 10px 22px; border: none; border-radius: 9px; background: var(--hfc-grad); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .btn-confirm.danger { background: linear-gradient(135deg,#c62828,#e53935); }
+
+    .footer { text-align: center; font-size: 11px; color: #ccc; padding: 24px; }
+
+    .btn-add {
+      padding: 9px 18px;
+      background: var(--hfc-grad);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 12px rgba(196,30,42,.25);
+      transition: opacity .2s, transform .15s;
+    }
+    .btn-add:hover { opacity: .9; transform: translateY(-1px); }
+
+    /* form inside modal */
+    .modal-form-group { margin-bottom: 14px; }
+    .modal-form-group label {
+      display: block; font-size: 12px; font-weight: 700;
+      color: #555; margin-bottom: 5px; letter-spacing: .3px;
+    }
+    .modal-form-group input,
+    .modal-form-group select {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid #e0e0e0; border-radius: 9px;
+      font-size: 13px; color: #333; outline: none;
+      transition: border-color .2s;
+    }
+    .modal-form-group input:focus,
+    .modal-form-group select:focus { border-color: var(--hfc-red); }
+    .modal-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="navbar-brand">
+    <img src="https://image.makewebcdn.com/makeweb/m_1920x0/lo0GxWMex/HeadLOGO/logo.png" alt="HFC" />
+    <span class="navbar-title">Admin — จัดการผู้ใช้งาน</span>
+  </div>
+  <div class="navbar-right">
+    <span class="navbar-user" id="admin-name"></span>
+    <button class="btn-logout" onclick="logout()">ออกจากระบบ</button>
+  </div>
+</nav>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Content -->
+<div class="content">
+  <div class="page-header">
+    <h1>รายชื่อผู้ใช้งาน</h1>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span id="user-count"></span>
+      <button class="btn-add" onclick="openAddModal()">+ เพิ่มผู้ใช้</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="search-bar">
+      <input type="text" id="search" placeholder="ค้นหาชื่อหรืออีเมล..." oninput="filterTable()" />
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ผู้ใช้งาน</th>
+          <th>ประเภท</th>
+          <th>Area ID</th>
+          <th>สถานะ</th>
+          <th>สมัครเมื่อ</th>
+          <th>จัดการ</th>
+        </tr>
+      </thead>
+      <tbody id="user-tbody">
+        <tr class="state-row"><td colspan="6">กำลังโหลด...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Import Data Section -->
+<div class="content" style="margin-top:0">
+  <div class="page-header" style="margin-top:12px">
+    <h1 style="font-size:17px">📥 นำเข้าข้อมูลจาก Excel</h1>
+    <button class="btn-add" onclick="toggleImport()" id="btn-toggle-import" style="background:#555;box-shadow:none">
+      แสดงฟอร์ม
+    </button>
+  </div>
+
+  <div id="import-section" style="display:none">
+    <div class="card" style="padding:24px">
+      <!-- Instructions -->
+      <div style="background:#fff8e1;border-left:4px solid #f9a825;padding:14px 16px;border-radius:8px;margin-bottom:20px;font-size:13px;line-height:1.9;color:#555">
+        <strong>วิธีส่งออกข้อมูลจาก Google Sheets:</strong><br>
+        1. เปิด Google Sheets ของโปรเจกต์เดิม<br>
+        2. ไปที่เมนู <strong>ไฟล์ → ดาวน์โหลด → Microsoft Excel (.xlsx)</strong><br>
+        3. เลือกไฟล์ที่ดาวน์โหลดมา แล้วกด <strong>"นำเข้าข้อมูล"</strong><br>
+        <div style="margin-top:8px;padding:8px 12px;background:#fff;border-radius:6px;border:1px solid #ece0a0;font-size:12px;color:#777">
+          <strong>ชื่อ Sheet ที่รองรับ:</strong> Customer-Branch, Products, Users, SalePrice, StockBalance
+        </div>
+      </div>
+
+      <div id="import-alert" style="display:none;padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;border-left:3px solid transparent"></div>
+
+      <div style="margin-bottom:16px">
+        <label style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:8px">
+          เลือกไฟล์ Excel (.xlsx)
+        </label>
+        <label id="file-drop-zone"
+          style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:28px 20px;border:2px dashed #e0e0e0;border-radius:12px;cursor:pointer;transition:border-color .2s,background .2s;background:#fafafa">
+          <span style="font-size:32px">📊</span>
+          <span id="file-label" style="font-size:13px;color:#888;word-break:break-all;text-align:center">คลิกหรือลากไฟล์มาวางที่นี่</span>
+          <span style="font-size:11px;color:#bbb">.xlsx เท่านั้น, ขนาดไม่เกิน 20 MB</span>
+          <input type="file" id="import-file" accept=".xlsx,.xls" style="display:none" onchange="onFileSelect(this)" />
+        </label>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button onclick="runImport()" id="btn-import"
+          style="padding:10px 24px;background:var(--hfc-grad);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">
+          📥 นำเข้าข้อมูล
+        </button>
+        <button onclick="clearImport()"
+          style="padding:10px 18px;background:#f5f5f5;border:1.5px solid #e0e0e0;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;color:#666">
+          ล้าง
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">&copy; 2026 Health Foods Corporation Limited</footer>
+
+<!-- Add User Modal -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal" style="text-align:left;width:460px;max-width:95vw">
+    <div class="modal-icon" style="text-align:center">👤</div>
+    <h3 style="text-align:center;margin-bottom:4px">เพิ่มผู้ใช้ใหม่</h3>
+    <p style="text-align:center;font-size:12px;color:#bbb;margin-bottom:20px">กรอกข้อมูลเพื่อสร้างบัญชีผู้ใช้</p>
+
+    <div id="add-alert" style="display:none;padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:14px;border-left:3px solid var(--hfc-red);background:#ffebee;color:var(--hfc-red-dk)"></div>
+
+    <div class="modal-row2">
+      <div class="modal-form-group">
+        <label>ชื่อ <span style="color:#e53935">*</span></label>
+        <input type="text" id="add-fname" placeholder="ชื่อ" />
+      </div>
+      <div class="modal-form-group">
+        <label>นามสกุล <span style="color:#e53935">*</span></label>
+        <input type="text" id="add-lname" placeholder="นามสกุล" />
+      </div>
+    </div>
+    <div class="modal-form-group">
+      <label>อีเมล <span style="color:#e53935">*</span></label>
+      <input type="email" id="add-email" placeholder="example@hfc.co.th" />
+    </div>
+    <div class="modal-row2">
+      <div class="modal-form-group">
+        <label>ประเภทผู้ใช้</label>
+        <select id="add-usertype">
+          <option value="Salesperson">Salesperson</option>
+          <option value="Manager">Manager</option>
+          <option value="Super-user">Super-user</option>
+          <option value="Administrator">Administrator</option>
+        </select>
+      </div>
+      <div class="modal-form-group">
+        <label>รหัสพนักงาน (Area ID)</label>
+        <input type="text" id="add-areaid" placeholder="เช่น 047187" />
+      </div>
+    </div>
+    <div class="modal-row2">
+      <div class="modal-form-group">
+        <label>รหัสผ่าน <span style="color:#e53935">*</span></label>
+        <input type="password" id="add-password" placeholder="อย่างน้อย 8 ตัวอักษร" />
+      </div>
+      <div class="modal-form-group">
+        <label>ยืนยันรหัสผ่าน <span style="color:#e53935">*</span></label>
+        <input type="password" id="add-confirm" placeholder="••••••••" />
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:6px">
+      <button class="btn-cancel" onclick="closeAddModal()">ยกเลิก</button>
+      <button class="btn-confirm" id="add-confirm-btn" onclick="submitAddUser()">สร้างบัญชี</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal" style="text-align:left">
+    <div class="modal-icon" style="text-align:center">✏️</div>
+    <h3 style="text-align:center;margin-bottom:4px">แก้ไขข้อมูล</h3>
+    <p style="text-align:center;font-size:13px;color:#aaa;margin-bottom:20px" id="edit-username"></p>
+    <div style="margin-bottom:14px">
+      <label style="font-size:12px;font-weight:700;color:#555;display:block;margin-bottom:5px">ประเภทผู้ใช้</label>
+      <select id="edit-usertype" style="width:100%;padding:10px 12px;border:1.5px solid #e0e0e0;border-radius:9px;font-size:14px;outline:none">
+        <option value="Salesperson">Salesperson — พนักงานขาย</option>
+        <option value="Manager">Manager — ผู้จัดการ</option>
+        <option value="Super-user">Super-user — ผู้ใช้ระดับสูง</option>
+        <option value="Administrator">Administrator — ผู้ดูแลระบบ</option>
+      </select>
+    </div>
+    <div style="margin-bottom:22px">
+      <label style="font-size:12px;font-weight:700;color:#555;display:block;margin-bottom:5px">รหัสพนักงาน (Area ID)</label>
+      <input type="text" id="edit-areaid" placeholder="เช่น 047187"
+        style="width:100%;padding:10px 12px;border:1.5px solid #e0e0e0;border-radius:9px;font-size:14px;outline:none" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeEditModal()">ยกเลิก</button>
+      <button class="btn-confirm" onclick="saveProfile()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon" id="modal-icon"></div>
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-confirm" id="modal-confirm" onclick="confirmAction()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API     = '';
+  const token   = localStorage.getItem('hfc_token');
+  const me      = JSON.parse(localStorage.getItem('hfc_user') || '{}');
+  let   allUsers = [];
+  let   pendingAction = null;
+
+  // ── guard ────────────────────────────────────────────────────
+  if (!token) { location.href = '/'; }
+
+  document.getElementById('admin-name').textContent =
+    `${me.firstName || ''} ${me.lastName || ''}`.trim();
+
+  // ── load users ───────────────────────────────────────────────
+  async function loadUsers() {
+    try {
+      const res  = await fetch(`${API}/api/admin/users`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) { location.href = '/'; return; }
+      allUsers = await res.json();
+      renderTable(allUsers);
+      document.getElementById('user-count').textContent =
+        `ทั้งหมด ${allUsers.length} คน`;
+    } catch {
+      document.getElementById('user-tbody').innerHTML =
+        '<tr class="state-row"><td colspan="6">ไม่สามารถโหลดข้อมูลได้</td></tr>';
+    }
+  }
+
+  // ── user type badge ───────────────────────────────────────────
+  const typeBadge = {
+    'Salesperson':   'background:#e3f2fd;color:#1565c0',
+    'Manager':       'background:#e8f5e9;color:#2e7d32',
+    'Super-user':    'background:#fff3e0;color:#e65100',
+    'Administrator': 'background:#fce4ec;color:#c62828',
+  };
+
+  // ── render ───────────────────────────────────────────────────
+  function renderTable(users) {
+    const tbody = document.getElementById('user-tbody');
+    if (!users.length) {
+      tbody.innerHTML = '<tr class="state-row"><td colspan="7">ไม่พบข้อมูลผู้ใช้</td></tr>';
+      return;
+    }
+    tbody.innerHTML = users.map((u, i) => {
+      const style = typeBadge[u.UserType] || 'background:#f5f5f5;color:#555';
+      const name  = `${esc(u.FirstName)} ${esc(u.LastName)}`;
+      return `
+      <tr data-id="${u.UserID}">
+        <td>${i + 1}</td>
+        <td>
+          <div class="user-info">
+            <span class="user-name">${name}</span>
+            <span class="user-email">${esc(u.Email)}</span>
+          </div>
+        </td>
+        <td>
+          <span class="badge" style="${style}">${esc(u.UserType || '—')}</span>
+        </td>
+        <td>
+          <span style="font-size:12px;font-weight:600;color:${u.AreaID ? '#333' : '#ccc'}">
+            ${u.AreaID ? esc(u.AreaID) : '—'}
+          </span>
+        </td>
+        <td>
+          <span class="badge ${u.IsActive ? 'badge-active' : 'badge-inactive'}">
+            ${u.IsActive ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td>${fmtDate(u.CreatedAt)}</td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-activate"
+              onclick="ask('activate',${u.UserID},'${name}')"
+              ${u.IsActive ? 'disabled' : ''}>Active</button>
+            <button class="btn btn-deactivate"
+              onclick="ask('deactivate',${u.UserID},'${name}')"
+              ${!u.IsActive ? 'disabled' : ''}>Inactive</button>
+            <button class="btn btn-reset"
+              onclick="ask('reset',${u.UserID},'${name}')">Reset Password</button>
+            <button class="btn" style="background:#ede7f6;color:#4527a0"
+              onclick="openEditProfile(${u.UserID},'${esc(u.UserType || 'Salesperson')}','${esc(u.AreaID || '')}','${name}')">
+              แก้ไข
+            </button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── search filter ────────────────────────────────────────────
+  function filterTable() {
+    const q = document.getElementById('search').value.toLowerCase();
+    renderTable(allUsers.filter(u =>
+      `${u.FirstName} ${u.LastName}`.toLowerCase().includes(q) ||
+      u.Email.toLowerCase().includes(q)
+    ));
+  }
+
+  // ── confirm modal ────────────────────────────────────────────
+  const modalCfg = {
+    activate:   { icon: '✅', title: 'เปิดใช้งานบัญชี',       body: (n) => `เปิดใช้งานบัญชีของ <b>${n}</b> ใช่ไหม?`,                    danger: false },
+    deactivate: { icon: '🚫', title: 'ระงับการใช้งาน',         body: (n) => `ระงับบัญชีของ <b>${n}</b> ผู้ใช้จะไม่สามารถเข้าสู่ระบบได้`, danger: true  },
+    reset:      { icon: '🔑', title: 'Reset Password',          body: (n) => `รีเซ็ตรหัสผ่านของ <b>${n}</b> เป็น <b>1234</b> ใช่ไหม?`,    danger: false },
+  };
+
+  function ask(action, userID, name) {
+    const cfg = modalCfg[action];
+    document.getElementById('modal-icon').textContent  = cfg.icon;
+    document.getElementById('modal-title').textContent = cfg.title;
+    document.getElementById('modal-body').innerHTML    = cfg.body(name);
+    const btn = document.getElementById('modal-confirm');
+    btn.className = 'btn-confirm' + (cfg.danger ? ' danger' : '');
+    pendingAction = { action, userID };
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    pendingAction = null;
+  }
+
+  async function confirmAction() {
+    if (!pendingAction) return;
+    const { action, userID } = pendingAction;
+    closeModal();
+
+    const ep = {
+      activate:   `/api/admin/users/${userID}/activate`,
+      deactivate: `/api/admin/users/${userID}/deactivate`,
+      reset:      `/api/admin/users/${userID}/reset-password`,
+    }[action];
+
+    try {
+      const res  = await fetch(`${API}${ep}`, {
+        method:  'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.message, 'error');
+      showToast(data.message, 'success');
+      await loadUsers();
+    } catch {
+      showToast('เกิดข้อผิดพลาด กรุณาลองใหม่', 'error');
+    }
+  }
+
+  // ── logout ───────────────────────────────────────────────────
+  async function logout() {
+    await fetch(`${API}/api/auth/logout`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => {});
+    localStorage.removeItem('hfc_token');
+    localStorage.removeItem('hfc_user');
+    location.href = '/';
+  }
+
+  // ── helpers ──────────────────────────────────────────────────
+  function showToast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className   = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 3000);
+  }
+
+  function fmtDate(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleString('th-TH', {
+      year:'numeric', month:'short', day:'numeric',
+      hour:'2-digit', minute:'2-digit',
+    });
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ── add user modal ───────────────────────────────────────────
+  function openAddModal() {
+    ['add-fname','add-lname','add-email','add-areaid','add-password','add-confirm']
+      .forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('add-usertype').value = 'Salesperson';
+    const al = document.getElementById('add-alert');
+    al.style.display = 'none';
+    document.getElementById('modal-add').classList.add('open');
+    setTimeout(() => document.getElementById('add-fname').focus(), 100);
+  }
+
+  function closeAddModal() {
+    document.getElementById('modal-add').classList.remove('open');
+  }
+
+  async function submitAddUser() {
+    const firstName = document.getElementById('add-fname').value.trim();
+    const lastName  = document.getElementById('add-lname').value.trim();
+    const email     = document.getElementById('add-email').value.trim();
+    const userType  = document.getElementById('add-usertype').value;
+    const areaID    = document.getElementById('add-areaid').value.trim() || null;
+    const password  = document.getElementById('add-password').value;
+    const confirm   = document.getElementById('add-confirm').value;
+
+    const showErr = (msg) => {
+      const al = document.getElementById('add-alert');
+      al.textContent = msg;
+      al.style.display = 'block';
+    };
+
+    if (!firstName || !lastName || !email || !password) return showErr('กรุณากรอกข้อมูลที่จำเป็นให้ครบ');
+    if (password.length < 8)  return showErr('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+    if (password !== confirm)  return showErr('รหัสผ่านไม่ตรงกัน');
+
+    const btn = document.getElementById('add-confirm-btn');
+    btn.disabled = true;
+    btn.textContent = 'กำลังสร้าง...';
+
+    try {
+      const res  = await fetch(`${API}/api/auth/register`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body:    JSON.stringify({ firstName, lastName, email, password, userType, areaID }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showErr(data.message);
+      } else {
+        closeAddModal();
+        showToast(`สร้างบัญชี ${firstName} ${lastName} สำเร็จ`, 'success');
+        await loadUsers();
+      }
+    } catch {
+      showErr('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'สร้างบัญชี';
+    }
+  }
+
+  document.getElementById('modal-add').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeAddModal();
+  });
+
+  // ── edit profile modal ───────────────────────────────────────
+  let editingUserID = null;
+
+  function openEditProfile(userID, userType, areaID, name) {
+    editingUserID = userID;
+    document.getElementById('edit-username').textContent = name;
+    document.getElementById('edit-usertype').value = userType;
+    document.getElementById('edit-areaid').value   = areaID;
+    document.getElementById('modal-edit').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('modal-edit').classList.remove('open');
+    editingUserID = null;
+  }
+
+  async function saveProfile() {
+    if (!editingUserID) return;
+    const userType = document.getElementById('edit-usertype').value;
+    const areaID   = document.getElementById('edit-areaid').value.trim() || null;
+    closeEditModal();
+    try {
+      const res  = await fetch(`${API}/api/admin/users/${editingUserID}/profile`, {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body:    JSON.stringify({ userType, areaID }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.message, 'error');
+      showToast(data.message, 'success');
+      await loadUsers();
+    } catch {
+      showToast('เกิดข้อผิดพลาด กรุณาลองใหม่', 'error');
+    }
+  }
+
+  document.getElementById('modal-edit').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeEditModal();
+  });
+
+  // close modal on overlay click
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  loadUsers();
+
+  // ── Import functions ──────────────────────────────────────────
+  function toggleImport() {
+    const sec = document.getElementById('import-section');
+    const btn = document.getElementById('btn-toggle-import');
+    const visible = sec.style.display !== 'none';
+    sec.style.display = visible ? 'none' : 'block';
+    btn.textContent = visible ? 'แสดงฟอร์ม' : 'ซ่อน';
+  }
+
+  function onFileSelect(input) {
+    const f = input.files[0];
+    const lbl = document.getElementById('file-label');
+    const zone = document.getElementById('file-drop-zone');
+    lbl.textContent = f ? f.name : 'คลิกหรือลากไฟล์มาวางที่นี่';
+    zone.style.borderColor = f ? '#F5921E' : '#e0e0e0';
+    zone.style.background  = f ? '#fff8f0' : '#fafafa';
+  }
+
+  function clearImport() {
+    const fi = document.getElementById('import-file');
+    fi.value = '';
+    onFileSelect(fi);
+    showImportAlert('', '');
+  }
+
+  // Drag-and-drop wiring (runs after DOM ready)
+  document.addEventListener('DOMContentLoaded', () => {
+    const zone = document.getElementById('file-drop-zone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = '#F5921E'; });
+    zone.addEventListener('dragleave', () => { if (!document.getElementById('import-file').files[0]) zone.style.borderColor = '#e0e0e0'; });
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      const fi = document.getElementById('import-file');
+      const dt = e.dataTransfer;
+      if (dt.files.length) {
+        const tmp = new DataTransfer();
+        tmp.items.add(dt.files[0]);
+        fi.files = tmp.files;
+        onFileSelect(fi);
+      }
+    });
+  });
+
+  async function runImport() {
+    const fi = document.getElementById('import-file');
+    if (!fi.files[0]) return showImportAlert('error', 'กรุณาเลือกไฟล์ Excel ก่อน');
+
+    const btn = document.getElementById('btn-import');
+    btn.disabled = true;
+    btn.textContent = 'กำลังนำเข้า...';
+    showImportAlert('', '');
+
+    const fd = new FormData();
+    fd.append('file', fi.files[0]);
+
+    try {
+      const res  = await fetch(`${API}/api/admin/import/initial`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) return showImportAlert('error', data.message || 'เกิดข้อผิดพลาด');
+
+      const c = data.imported;
+      showImportAlert('success',
+        `✅ นำเข้าสำเร็จ — พื้นที่: ${c.areas} | สินค้า: ${c.products} | ลูกค้า: ${c.customers} | ราคาพิเศษ: ${c.salePrices} | สต็อก: ${c.stockBalances} รายการ`);
+    } catch {
+      showImportAlert('error', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📥 นำเข้าข้อมูล';
+    }
+  }
+
+  function showImportAlert(type, msg) {
+    const el = document.getElementById('import-alert');
+    if (!type || !msg) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.style.background = type === 'success' ? '#e8f5e9' : '#ffebee';
+    el.style.borderLeftColor = type === 'success' ? '#2e7d32' : '#c41e2a';
+    el.style.color = type === 'success' ? '#1b5e20' : '#9e1622';
+    el.textContent = msg;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HFC — Member Portal</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --hfc-red:    #C41E2A;
+      --hfc-red-dk: #9e1622;
+      --hfc-orange: #F5921E;
+      --hfc-grad:   linear-gradient(135deg, #C41E2A 0%, #F5921E 100%);
+      --sidebar-w:  230px;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #f2f2f2;
+      font-family: 'Segoe UI', 'Sarabun', system-ui, sans-serif;
+      color: #333;
+    }
+
+    /* ── topbar ── */
+    .topbar {
+      height: 56px;
+      background: var(--hfc-grad);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: 0 2px 10px rgba(196,30,42,0.25);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-brand img { height: 32px; filter: brightness(0) invert(1); }
+    .topbar-brand span { color: #fff; font-size: 15px; font-weight: 700; }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .topbar-user  { color: rgba(255,255,255,.9); font-size: 13px; }
+    .btn-topbar {
+      padding: 5px 14px;
+      background: rgba(255,255,255,.2);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-topbar:hover { background: rgba(255,255,255,.3); }
+
+    /* ── layout ── */
+    .layout {
+      display: flex;
+      flex: 1;
+    }
+
+    /* ── sidebar ── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: #fff;
+      border-right: 1px solid #ebebeb;
+      padding: 24px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      padding: 6px 16px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #bbb;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 20px;
+      margin: 0 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: #666;
+      transition: background .18s, color .18s;
+      user-select: none;
+    }
+    .nav-item:hover { background: #fef3f3; color: var(--hfc-red); }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(196,30,42,.1), rgba(245,146,30,.08));
+      color: var(--hfc-red);
+    }
+    .nav-item .icon {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      background: #f5f5f5;
+      flex-shrink: 0;
+      transition: background .18s;
+    }
+    .nav-item.active .icon,
+    .nav-item:hover .icon {
+      background: linear-gradient(135deg, rgba(196,30,42,.15), rgba(245,146,30,.12));
+    }
+
+    /* ── main ── */
+    .main {
+      flex: 1;
+      padding: 32px 28px;
+      overflow-y: auto;
+    }
+
+    /* panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── section header ── */
+    .section-header {
+      margin-bottom: 24px;
+    }
+    .section-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    .section-header p {
+      font-size: 13px;
+      color: #aaa;
+      margin-top: 4px;
+    }
+
+    /* ── card ── */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      padding: 28px;
+    }
+    .card + .card { margin-top: 20px; }
+
+    /* ── dashboard stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      border-left: 4px solid var(--hfc-red);
+    }
+    .stat-card:nth-child(2) { border-left-color: var(--hfc-orange); }
+    .stat-card:nth-child(3) { border-left-color: #42a5f5; }
+    .stat-label { font-size: 12px; color: #aaa; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .stat-value { font-size: 26px; font-weight: 700; color: #1a1a1a; margin-top: 6px; }
+    .stat-sub   { font-size: 12px; color: #bbb; margin-top: 4px; }
+
+    /* welcome card */
+    .welcome-card {
+      background: var(--hfc-grad);
+      border-radius: 14px;
+      padding: 28px;
+      color: #fff;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .welcome-card h3 { font-size: 18px; margin-bottom: 4px; }
+    .welcome-card p  { font-size: 13px; opacity: .85; }
+    .welcome-card .avatar {
+      width: 56px; height: 56px;
+      background: rgba(255,255,255,.25);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+
+    /* user info list */
+    .info-list { display: flex; flex-direction: column; gap: 14px; }
+    .info-row  { display: flex; align-items: center; gap: 0; border-bottom: 1px solid #f5f5f5; padding-bottom: 14px; }
+    .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .info-label { width: 160px; font-size: 13px; color: #999; font-weight: 600; flex-shrink: 0; }
+    .info-value { font-size: 14px; color: #333; }
+
+    /* ── dashboard ── */
+    .dash-filter {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      padding: 18px 22px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .dash-filter label { font-size: 11px; color: #999; font-weight: 700; display: block; margin-bottom: 4px; }
+    .dash-filter input[type="date"] {
+      border: 1.5px solid #e5e5e5; border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; outline: none; color: #333;
+      transition: border-color .2s;
+    }
+    .dash-filter input[type="date"]:focus { border-color: var(--hfc-red); }
+    .btn-load {
+      padding: 9px 20px;
+      background: var(--hfc-grad);
+      color: #fff; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: opacity .2s;
+    }
+    .btn-load:hover { opacity: .88; }
+    .btn-quick {
+      padding: 6px 12px;
+      background: #f5f5f5; border: 1.5px solid #e5e5e5;
+      border-radius: 7px; font-size: 12px; font-weight: 600;
+      color: #555; cursor: pointer; transition: background .18s, border-color .18s;
+    }
+    .btn-quick:hover { background: #fef3f3; border-color: var(--hfc-red); color: var(--hfc-red); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.06);
+      border-top: 4px solid var(--hfc-red);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card:nth-child(2) { border-top-color: var(--hfc-orange); }
+    .kpi-card:nth-child(3) { border-top-color: #42a5f5; }
+    .kpi-card:nth-child(4) { border-top-color: #66bb6a; }
+    .kpi-label { font-size: 11px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+    .kpi-main  { font-size: 22px; font-weight: 700; color: #1a1a1a; line-height: 1.2; }
+    .kpi-sub   { font-size: 13px; color: #888; margin-top: 5px; }
+    .kpi-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .kpi-badge.up   { background: #e8f5e9; color: #2e7d32; }
+    .kpi-badge.down { background: #ffebee; color: #c62828; }
+    .kpi-badge.na   { background: #f5f5f5; color: #999; }
+
+    /* ── tables ── */
+    .tbl-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 20px; overflow: hidden; }
+    .tbl-card-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center; }
+    .tbl-card-header h3 { font-size: 14px; font-weight: 700; color: #333; }
+    .tbl-card-header span { font-size: 12px; color: #aaa; }
+    .tbl-wrap { overflow-x: auto; }
+    table.dash-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.dash-tbl th { background: #fafafa; color: #888; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; padding: 10px 14px; text-align: left; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
+    table.dash-tbl td { padding: 10px 14px; color: #333; border-bottom: 1px solid #f9f9f9; vertical-align: middle; }
+    table.dash-tbl tr:last-child td { border-bottom: none; }
+    table.dash-tbl tr:hover td { background: #fef9f9; }
+    .rank-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; background: #f5f5f5; color: #888; }
+    .rank-badge.gold   { background: #fff8e1; color: #f9a825; }
+    .rank-badge.silver { background: #f5f5f5; color: #757575; }
+    .rank-badge.bronze { background: #fbe9e7; color: #bf360c; }
+    .status-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .s-wait  { background: #fff8e1; color: #f57f17; }
+    .s-done  { background: #e8f5e9; color: #2e7d32; }
+    .s-other { background: #f5f5f5; color: #666; }
+
+    /* ── pre-order ── */
+    .preorder-notice {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+      color: #bbb;
+    }
+    .preorder-notice .big-icon { font-size: 56px; margin-bottom: 16px; }
+    .preorder-notice h3 { font-size: 18px; color: #555; margin-bottom: 8px; }
+    .preorder-notice p  { font-size: 14px; max-width: 360px; line-height: 1.7; }
+    .btn-preorder {
+      margin-top: 20px;
+      padding: 12px 28px;
+      background: var(--hfc-grad);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(196,30,42,.25);
+      transition: opacity .2s, transform .15s;
+    }
+    .btn-preorder:hover { opacity: .9; transform: translateY(-1px); }
+
+    /* ── change password form ── */
+    .form-wrap { max-width: 420px; }
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #555;
+      margin-bottom: 6px;
+      letter-spacing: .3px;
+    }
+    input[type="password"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #333;
+      outline: none;
+      background: #fafafa;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input[type="password"]:focus {
+      border-color: var(--hfc-red);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(196,30,42,.09);
+    }
+    .strength-bar  { height: 4px; border-radius: 2px; background: #eee; margin-top: 6px; overflow: hidden; }
+    .strength-fill { height: 100%; border-radius: 2px; width: 0; transition: width .35s, background .35s; }
+    .strength-label { font-size: 11px; font-weight: 600; color: #aaa; margin-top: 3px; }
+
+    .btn-submit {
+      padding: 12px 28px;
+      background: var(--hfc-grad);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(196,30,42,.25);
+      transition: opacity .2s, transform .15s;
+    }
+    .btn-submit:hover    { opacity: .9; transform: translateY(-1px); }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .alert {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      border-left: 3px solid transparent;
+    }
+    .alert.success { background: #fff3e0; color: #e65100; border-left-color: var(--hfc-orange); display: block; }
+    .alert.error   { background: #ffebee; color: var(--hfc-red-dk); border-left-color: var(--hfc-red); display: block; }
+
+    /* ── responsive ── */
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+      .main    { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <img src="https://image.makewebcdn.com/makeweb/m_1920x0/lo0GxWMex/HeadLOGO/logo.png" alt="HFC" />
+    <span>Member Portal</span>
+  </div>
+  <div class="topbar-right">
+    <span class="topbar-user" id="topbar-user"></span>
+    <button class="btn-topbar" onclick="logout()">ออกจากระบบ</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">เมนูหลัก</div>
+    <div class="nav-item active" onclick="showPanel('dashboard')">
+      <div class="icon">📊</div> Dashboard
+    </div>
+    <div class="nav-item" onclick="location.href='preorder.html'">
+      <div class="icon">🛒</div> Pre-Order
+    </div>
+
+    <div class="sidebar-section" style="margin-top:16px;">บัญชี</div>
+    <div class="nav-item" onclick="showPanel('changepass')">
+      <div class="icon">🔑</div> Change Password
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ── Dashboard Panel ── -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="section-header">
+        <h2>Dashboard</h2>
+        <p id="dash-subtitle">ยอดขาย Pre-Order</p>
+      </div>
+
+      <!-- Welcome row -->
+      <div class="welcome-card" style="margin-bottom:16px">
+        <div>
+          <h3 id="welcome-name">ยินดีต้อนรับ</h3>
+          <p id="welcome-email" style="font-size:13px;opacity:.85;margin-top:2px;"></p>
+        </div>
+        <div class="avatar" id="welcome-avatar">?</div>
+      </div>
+
+      <!-- Date filter -->
+      <div class="dash-filter">
+        <div>
+          <label>วันที่เริ่มต้น</label>
+          <input type="date" id="dash-start" />
+        </div>
+        <div>
+          <label>วันที่สิ้นสุด</label>
+          <input type="date" id="dash-end" />
+        </div>
+        <button class="btn-load" onclick="loadDashboard()">โหลดข้อมูล</button>
+        <button class="btn-quick" onclick="setQuick('month')">เดือนนี้</button>
+        <button class="btn-quick" onclick="setQuick('week')">7 วัน</button>
+        <button class="btn-quick" onclick="setQuick('today')">วันนี้</button>
+      </div>
+
+      <!-- KPI cards -->
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">กำลังโหลด...</div></div>
+      </div>
+
+      <!-- Table 1: customer totals in period -->
+      <div class="tbl-card">
+        <div class="tbl-card-header">
+          <h3>ยอดการสั่งซื้อ</h3>
+          <span id="rc-period"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="dash-tbl" id="tbl-recent-customers">
+            <thead><tr><th>#</th><th>ลูกค้า</th><th style="text-align:right">ยอดรวม</th><th style="text-align:right">น้ำหนัก(kgs)</th><th style="text-align:right">ออเดอร์</th></tr></thead>
+            <tbody><tr><td colspan="5" style="text-align:center;color:#bbb;padding:20px">กำลังโหลด...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Table 3: recent orders last 10 days -->
+      <div class="tbl-card">
+        <div class="tbl-card-header">
+          <h3>รายการสั่งซื้อล่าสุด (10 วัน)</h3>
+          <span id="ord-count"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="dash-tbl" id="tbl-recent-orders">
+            <thead><tr><th>เลขออเดอร์</th><th>วันที่</th><th>ลูกค้า</th><th>สาขา</th><th style="text-align:right">น้ำหนัก(kgs)</th><th style="text-align:right">ยอด</th><th>สถานะ</th></tr></thead>
+            <tbody><tr><td colspan="7" style="text-align:center;color:#bbb;padding:20px">กำลังโหลด...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Pre-Order Panel ── -->
+    <div class="panel" id="panel-preorder">
+      <div class="section-header">
+        <h2>Pre-Order</h2>
+        <p>สั่งซื้อสินค้าล่วงหน้า</p>
+      </div>
+      <div class="card">
+        <div class="preorder-notice">
+          <div class="big-icon">🛒</div>
+          <h3>ระบบ Pre-Order</h3>
+          <p>ระบบสั่งซื้อสินค้าล่วงหน้ากำลังพัฒนา<br />กรุณาติดต่อเจ้าหน้าที่ที่ <strong>(662) 508-8888</strong><br />หรืออีเมล <strong>sales@hfc.co.th</strong></p>
+          <button class="btn-preorder" onclick="window.open('https://www.hfc.co.th/','_blank')">
+            ดูสินค้าทั้งหมด
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Change Password Panel ── -->
+    <div class="panel" id="panel-changepass">
+      <div class="section-header">
+        <h2>Change Password</h2>
+        <p>เปลี่ยนรหัสผ่านของคุณ</p>
+      </div>
+      <div class="card">
+        <div class="form-wrap">
+          <div id="cp-alert" class="alert"></div>
+          <form id="cp-form" onsubmit="handleChangePass(event)">
+            <div class="form-group">
+              <label for="old-pass">รหัสผ่านเดิม</label>
+              <input type="password" id="old-pass" placeholder="••••••••" required />
+            </div>
+            <div class="form-group">
+              <label for="new-pass">รหัสผ่านใหม่</label>
+              <input type="password" id="new-pass" placeholder="อย่างน้อย 8 ตัวอักษร"
+                     oninput="checkStrength(this.value)" required />
+              <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+              <div class="strength-label" id="strength-label"></div>
+            </div>
+            <div class="form-group">
+              <label for="confirm-pass">ยืนยันรหัสผ่านใหม่</label>
+              <input type="password" id="confirm-pass" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="btn-submit" id="cp-btn">เปลี่ยนรหัสผ่าน</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const API   = '';
+  const token = localStorage.getItem('hfc_token');
+  const me    = JSON.parse(localStorage.getItem('hfc_user') || '{}');
+
+  if (!token) { location.href = '/'; }
+
+  // topbar name
+  const fullName = `${me.firstName || ''} ${me.lastName || ''}`.trim();
+  document.getElementById('topbar-user').textContent = fullName;
+
+  // ── panel switch ─────────────────────────────────────────────
+  function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(`panel-${name}`).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  // ── load user info (welcome card only) ───────────────────────
+  async function loadMe() {
+    try {
+      const res = await fetch(`${API}/api/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) { location.href = '/'; return; }
+      const u = await res.json();
+      document.getElementById('welcome-name').textContent  = `สวัสดี, ${u.firstName} ${u.lastName}`;
+      document.getElementById('welcome-email').textContent = u.email;
+      document.getElementById('welcome-avatar').textContent = (u.firstName?.[0] || '?').toUpperCase();
+    } catch { console.error('Failed to load user info'); }
+  }
+
+  // ── Dashboard ─────────────────────────────────────────────────
+  function initDatePicker() {
+    const now   = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    const today = now.toISOString().split('T')[0];
+    document.getElementById('dash-start').value = first;
+    document.getElementById('dash-end').value   = today;
+    document.getElementById('dash-subtitle').textContent =
+      `ยอดขาย Pre-Order (${fmtDateShort(first)} – ${fmtDateShort(today)})`;
+  }
+
+  function setQuick(mode) {
+    const now   = new Date();
+    const today = now.toISOString().split('T')[0];
+    let start;
+    if (mode === 'today') {
+      start = today;
+    } else if (mode === 'week') {
+      const d = new Date(now); d.setDate(d.getDate() - 6);
+      start = d.toISOString().split('T')[0];
+    } else {
+      start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+    }
+    document.getElementById('dash-start').value = start;
+    document.getElementById('dash-end').value   = today;
+    loadDashboard();
+  }
+
+  async function loadDashboard() {
+    const sd = document.getElementById('dash-start').value;
+    const ed = document.getElementById('dash-end').value;
+    if (!sd || !ed) return;
+
+    document.getElementById('dash-subtitle').textContent =
+      `ยอดขาย Pre-Order (${fmtDateShort(sd)} – ${fmtDateShort(ed)})`;
+
+    // loading placeholders
+    document.getElementById('kpi-grid').innerHTML =
+      [1,2,3,4].map(() => `<div class="kpi-card"><div class="kpi-label">กำลังโหลด...</div><div class="kpi-main" style="color:#ddd">—</div></div>`).join('');
+    setTbodyLoading('tbl-recent-customers', 5);
+    setTbodyLoading('tbl-recent-orders', 7);
+
+    try {
+      const data = await fetch(`${API}/api/dashboard?startDate=${sd}&endDate=${ed}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+      renderKPIs(data, sd, ed);
+      renderCustomerTotals(data.customerTotals, sd, ed);
+      renderRecentOrders(data.recentOrders);
+    } catch (e) {
+      console.error('Dashboard error', e);
+      document.getElementById('kpi-grid').innerHTML =
+        `<div class="kpi-card" style="grid-column:1/-1"><div class="kpi-label" style="color:var(--hfc-red)">โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่</div></div>`;
+    }
+  }
+
+  function renderKPIs(d, sd, ed) {
+    const { period, mtd, yoy, vsTarget } = d;
+    const periodLabel = `${fmtDateShort(sd)} – ${fmtDateShort(ed)}`;
+    const now = new Date();
+    const mtdLabel = `1–${now.getDate()} ${['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][now.getMonth()]} ${now.getFullYear() + 543}`;
+
+    const yoyBadge = yoy.pct === null
+      ? `<span class="kpi-badge na">ไม่มีข้อมูลปีก่อน</span>`
+      : yoy.pct >= 0
+        ? `<span class="kpi-badge up">▲ ${yoy.pct}% vs ปีก่อน</span>`
+        : `<span class="kpi-badge down">▼ ${Math.abs(yoy.pct)}% vs ปีก่อน</span>`;
+
+    const tgtBadge = vsTarget.pct === null
+      ? `<span class="kpi-badge na">ไม่ได้กำหนดเป้าหมาย</span>`
+      : vsTarget.pct >= 100
+        ? `<span class="kpi-badge up">✓ ${vsTarget.pct}% ของเป้า</span>`
+        : `<span class="kpi-badge down">${vsTarget.pct}% ของเป้า</span>`;
+
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">ยอดรวม (ช่วงที่เลือก)</div>
+        <div class="kpi-main">${fmtMoney(period.amount)}</div>
+        <div class="kpi-sub">📦 ${fmtQty(period.quantity)} แพ็ค &nbsp;·&nbsp; ⚖️ ${(+period.totalKgs||0).toFixed(2)} kgs</div>
+        <div style="font-size:11px;color:#bbb;margin-top:6px">${periodLabel}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">ยอดสะสมเดือนนี้</div>
+        <div class="kpi-main">${fmtMoney(mtd.amount)}</div>
+        <div class="kpi-sub">📦 ${fmtQty(mtd.quantity)} แพ็ค &nbsp;·&nbsp; ⚖️ ${(+mtd.totalKgs||0).toFixed(2)} kgs</div>
+        <div style="font-size:11px;color:#bbb;margin-top:6px">${mtdLabel}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">เทียบปีที่แล้ว</div>
+        <div class="kpi-main">${fmtMoney(yoy.currentAmount)}</div>
+        <div class="kpi-sub">ปีก่อน: ${fmtMoney(yoy.prevYearAmount)}</div>
+        ${yoyBadge}
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">เทียบเป้าหมาย</div>
+        <div class="kpi-main">${fmtMoney(vsTarget.currentAmount)}</div>
+        <div class="kpi-sub">เป้า: ${vsTarget.targetAmount > 0 ? fmtMoney(vsTarget.targetAmount) : 'ยังไม่กำหนด'}</div>
+        ${tgtBadge}
+      </div>`;
+  }
+
+  function renderCustomerTotals(rows, sd, ed) {
+    document.getElementById('rc-period').textContent = `${fmtDateShort(sd)} – ${fmtDateShort(ed)}`;
+    const tbody = document.querySelector('#tbl-recent-customers tbody');
+    if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#bbb;padding:20px">ไม่มีข้อมูล</td></tr>`; return; }
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td><span class="rank-badge${i===0?' gold':i===1?' silver':i===2?' bronze':''}">${i+1}</span></td>
+        <td><strong>${esc(r.CustomerName)}</strong></td>
+        <td style="text-align:right;font-weight:700;color:var(--hfc-red)">${fmtMoney(r.TotalAmount)}</td>
+        <td style="text-align:right">${(+r.TotalKgs||0).toFixed(2)}</td>
+        <td style="text-align:right;color:#888">${r.OrderCount}</td>
+      </tr>`).join('');
+  }
+
+  function renderRecentOrders(rows) {
+    document.getElementById('ord-count').textContent = rows.length + ' รายการ';
+    const tbody = document.querySelector('#tbl-recent-orders tbody');
+    if (!rows.length) { tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#bbb;padding:20px">ไม่มีข้อมูล</td></tr>`; return; }
+    tbody.innerHTML = rows.map(r => {
+      const sCls   = r.Status === 'รอจัดส่ง' ? 's-wait' : r.Status === 'จัดส่งแล้ว' ? 's-done' : 's-other';
+      const weight = r.TotalKgs != null ? (+r.TotalKgs).toFixed(2) : '—';
+      return `<tr>
+        <td style="font-family:monospace;font-size:12px;white-space:nowrap">${esc(r.OrderCode)}</td>
+        <td style="white-space:nowrap;color:#888">${fmtDateShort(r.OrderDate)}</td>
+        <td><strong>${esc(r.CustomerName)}</strong></td>
+        <td style="color:#888">${esc(r.BranchName||'—')}</td>
+        <td style="text-align:right">${weight}</td>
+        <td style="text-align:right;font-weight:600;color:var(--hfc-red)">${fmtMoney(r.TotalAmount)}</td>
+        <td><span class="status-badge ${sCls}">${esc(r.Status||'—')}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function setTbodyLoading(tblId, cols) {
+    document.querySelector(`#${tblId} tbody`).innerHTML =
+      `<tr><td colspan="${cols}" style="text-align:center;color:#bbb;padding:20px">กำลังโหลด...</td></tr>`;
+  }
+
+  // ── Formatters ────────────────────────────────────────────────
+  function fmtMoney(v) {
+    if (v == null || isNaN(v)) return '—';
+    return Number(v).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' ฿';
+  }
+  function fmtQty(v) {
+    if (v == null || isNaN(v)) return '—';
+    return Number(v).toLocaleString('th-TH');
+  }
+  function fmtDateShort(d) {
+    if (!d) return '—';
+    try {
+      return new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch { return String(d).slice(0,10); }
+  }
+
+  // ── change password ───────────────────────────────────────────
+  async function handleChangePass(e) {
+    e.preventDefault();
+    const oldPass  = document.getElementById('old-pass').value;
+    const newPass  = document.getElementById('new-pass').value;
+    const confirm  = document.getElementById('confirm-pass').value;
+    const btn      = document.getElementById('cp-btn');
+
+    if (newPass.length < 8)
+      return showAlert('cp-alert', 'error', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+    if (newPass !== confirm)
+      return showAlert('cp-alert', 'error', 'รหัสผ่านใหม่ไม่ตรงกัน');
+    if (oldPass === newPass)
+      return showAlert('cp-alert', 'error', 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม');
+
+    btn.disabled = true;
+    btn.textContent = 'กำลังบันทึก...';
+    try {
+      const res  = await fetch(`${API}/api/user/change-password`, {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body:    JSON.stringify({ oldPassword: oldPass, newPassword: newPass }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert('cp-alert', 'error', data.message);
+
+      showAlert('cp-alert', 'success', 'เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่');
+      e.target.reset();
+      document.getElementById('strength-fill').style.width = '0';
+      document.getElementById('strength-label').textContent = '';
+      setTimeout(() => {
+        localStorage.removeItem('hfc_token');
+        localStorage.removeItem('hfc_user');
+        location.href = '/';
+      }, 2000);
+    } catch {
+      showAlert('cp-alert', 'error', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'เปลี่ยนรหัสผ่าน';
+    }
+  }
+
+  // ── logout ───────────────────────────────────────────────────
+  async function logout() {
+    await fetch(`${API}/api/auth/logout`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => {});
+    localStorage.removeItem('hfc_token');
+    localStorage.removeItem('hfc_user');
+    location.href = '/';
+  }
+
+  // ── password strength ─────────────────────────────────────────
+  function checkStrength(val) {
+    const fill  = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-label');
+    let score = 0;
+    if (val.length >= 8)          score++;
+    if (/[A-Z]/.test(val))        score++;
+    if (/[0-9]/.test(val))        score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const levels = [
+      { w:'0%',   c:'#eee',    t:'' },
+      { w:'25%',  c:'#C41E2A', t:'อ่อนมาก' },
+      { w:'50%',  c:'#ff9800', t:'พอใช้' },
+      { w:'75%',  c:'#F5921E', t:'ดี' },
+      { w:'100%', c:'#4caf50', t:'แข็งแกร่ง' },
+    ];
+    const lvl = val.length === 0 ? 0 : Math.max(1, score);
+    fill.style.width      = levels[lvl].w;
+    fill.style.background = levels[lvl].c;
+    label.textContent     = levels[lvl].t;
+    label.style.color     = levels[lvl].c;
+  }
+
+  // ── helpers ──────────────────────────────────────────────────
+  function showAlert(id, type, msg) {
+    const el = document.getElementById(id);
+    el.className   = 'alert ' + type;
+    el.textContent = msg;
+  }
+
+  function fmtDate(d) {
+    return new Date(d).toLocaleString('th-TH', {
+      year:'numeric', month:'short', day:'numeric',
+      hour:'2-digit', minute:'2-digit',
+    });
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  loadMe();
+  initDatePicker();
+  loadDashboard();
+</script>
+</body>
+</html>
